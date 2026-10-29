@@ -4,7 +4,11 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 // Determinar si debemos usar el modo simulador local
-const useMock = !supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('placeholder')
+const useMock = !supabaseUrl ||
+  !supabaseAnonKey ||
+  supabaseUrl.includes('placeholder') ||
+  supabaseUrl === 'TU_URL' ||
+  supabaseAnonKey === 'TU_CLAVE'
 
 let supabaseClient;
 
