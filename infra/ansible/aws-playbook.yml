@@ -21,14 +21,12 @@
           - ufw
         state: present
 
-    - name: Instalar Docker y complementos
-      ansible.builtin.apt:
-        name:
-          - docker.io
-          - docker-compose-plugin
-        state: present
+    - name: Verificar que Docker está instalado
+      ansible.builtin.command: docker --version
+      register: docker_version
+      changed_when: false
 
-    - name: Iniciar y habilitar Docker
+    - name: Iniciar y habilitar Docker existente
       ansible.builtin.service:
         name: docker
         state: started
