@@ -39,10 +39,14 @@ export default function Layout({ children, type = 'cliente' }) {
   // Links adicionales solo para administradores
   const adminLinks = [
     { to: '/empleado/productos', icon: Package, label: 'Productos' },
+    { to: '/empleado/inventario', icon: Warehouse, label: 'Inventario' },
     { to: '/empleado/asignar-tareas', icon: UserCheck, label: 'Asignación de Repartos' },
     { to: '/empleado/usuarios', icon: Users, label: 'Gestión de Usuarios' },
+    { to: '/admin/turnos', icon: Calendar, label: 'Gestión de Turnos' },
+    { to: '/empleado/devoluciones', icon: RotateCcw, label: 'Devoluciones' },
     { to: '/empleado/historial-repartos', icon: Clock, label: 'Historial de Repartos' },
     { to: '/empleado/asistencia-empleados', icon: Users, label: 'Asistencia Empleados' },
+    { to: '/empleado/nomina', icon: DollarSign, label: 'Nómina' },
     { to: '/empleado/reportes', icon: FileSpreadsheet, label: 'Reportes' },
     perfilLink,
   ]
@@ -61,6 +65,7 @@ export default function Layout({ children, type = 'cliente' }) {
     { to: '/cliente', icon: Home, label: 'Inicio' },
     { to: '/cliente/catalogo', icon: Package, label: 'Catálogo' },
     { to: '/cliente/pedidos', icon: CheckSquare, label: 'Mis Pedidos' },
+    { to: '/cliente/devoluciones', icon: RotateCcw, label: 'Devoluciones' },
     perfilLink,
   ]
 

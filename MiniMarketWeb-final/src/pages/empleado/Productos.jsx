@@ -264,11 +264,22 @@ export default function Productos() {
     }
   }
 
-  const filteredProductos = productos.filter(producto =>
-    producto.nombre?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    producto.codigo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    producto.categoria?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredProductos = productos.filter(producto => {
+    const termino = searchTerm.trim().toLowerCase()
+    const categoriaProducto = producto.categoria?.toLowerCase() || ''
+    const categoriaSeleccionada = selectedCategoria.trim().toLowerCase()
+
+    const coincideBusqueda =
+      !termino ||
+      producto.nombre?.toLowerCase().includes(termino) ||
+      producto.codigo?.toLowerCase().includes(termino) ||
+      categoriaProducto.includes(termino)
+
+    const coincideCategoria =
+      !categoriaSeleccionada || categoriaProducto === categoriaSeleccionada
+
+    return coincideBusqueda && coincideCategoria
+  })
 
   const categorias = [...new Set(productos.map(p => p.categoria).filter(Boolean))]
 

@@ -149,11 +149,11 @@ class TurnosService {
       }])
       .select(`
         *,
-        empleado_solicita:empleado(nombre),
-        empleado_destino:empleado(nombre),
-        turno_original:turno_programacion (
+        empleado_solicita:empleado!intercambio_turno_id_empleado_solicita_fkey(nombre),
+        empleado_destino:empleado!intercambio_turno_id_empleado_destino_fkey(nombre),
+        turno_original:turno_programacion!intercambio_turno_id_turno_original_fkey (
           *,
-          tipo_turno:turno_tipo(nombre, hora_inicio, hora_fin)
+          tipo_turno:turno_tipo!turno_programacion_id_turno_tipo_fkey(nombre, hora_inicio, hora_fin)
         )
       `)
       .single()
@@ -168,11 +168,11 @@ class TurnosService {
       .from('intercambio_turno')
       .select(`
         *,
-        empleado_solicita:empleado(id_empleado, nombre, telefono),
-        empleado_destino:empleado(id_empleado, nombre, telefono),
-        turno_original:turno_programacion (
+        empleado_solicita:empleado!intercambio_turno_id_empleado_solicita_fkey(id_empleado, nombre, telefono),
+        empleado_destino:empleado!intercambio_turno_id_empleado_destino_fkey(id_empleado, nombre, telefono),
+        turno_original:turno_programacion!intercambio_turno_id_turno_original_fkey (
           *,
-          tipo_turno:turno_tipo(nombre, hora_inicio, hora_fin)
+          tipo_turno:turno_tipo!turno_programacion_id_turno_tipo_fkey(nombre, hora_inicio, hora_fin)
         )
       `)
       .order('fecha_intercambio', { ascending: false })
@@ -293,11 +293,11 @@ class TurnosService {
       .from('intercambio_turno')
       .select(`
         *,
-        empleado_solicita:empleado(id_empleado, nombre, telefono),
-        empleado_destino:empleado(id_empleado, nombre, telefono),
-        turno_original:turno_programacion (
+        empleado_solicita:empleado!intercambio_turno_id_empleado_solicita_fkey(id_empleado, nombre, telefono),
+        empleado_destino:empleado!intercambio_turno_id_empleado_destino_fkey(id_empleado, nombre, telefono),
+        turno_original:turno_programacion!intercambio_turno_id_turno_original_fkey (
           *,
-          tipo_turno:turno_tipo(nombre, hora_inicio, hora_fin)
+          tipo_turno:turno_tipo!turno_programacion_id_turno_tipo_fkey(nombre, hora_inicio, hora_fin)
         )
       `)
       .eq('id_intercambio', idIntercambio)

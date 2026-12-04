@@ -1,0 +1,64 @@
+name: MiniMarket CI - DEV
+
+on:
+  push:
+    branches:
+      - dev
+      - develop
+  pull_request:
+    branches:
+      - dev
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Build, Vitest y Cypress
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MiniMarketWeb-final/package-lock.json
+      - name: Instalar dependencias
+        working-directory: MiniMarketWeb-final
+        run: npm ci --legacy-peer-deps
+      - name: Construir aplicación
+        working-directory: MiniMarketWeb-final
+        run: npm run build
+      - name: Ejecutar pruebas unitarias e integración
+        working-directory: MiniMarketWeb-final
+        run: npm test -- --run
+      - name: Iniciar aplicación para Cypress
+        working-directory: MiniMarketWeb-final
+        shell: bash
+        run: |
+          nohup npm run dev -- --host 0.0.0.0 > vite.log 2>&1 &
+          for i in {1..30}; do
+            if curl -k -fsS https://127.0.0.1:3000/login > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat vite.log
+          exit 1
+      - name: Ejecutar pruebas E2E con Cypress
+        working-directory: MiniMarketWeb-final
+        run: npx cypress run --browser electron
+      - name: Guardar evidencias de Cypress si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-evidencias
+          path: |
+            MiniMarketWeb-final/cypress/screenshots
+            MiniMarketWeb-final/cypress/videos
+            MiniMarketWeb-final/vite.log
+          if-no-files-found: ignore

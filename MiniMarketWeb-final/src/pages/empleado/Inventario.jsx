@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Package, Plus, Edit, Trash2, Search, Calendar } from 'lucide-react'
+import { Package, Plus, Edit, Trash2, Search, Calendar, AlertTriangle, X } from 'lucide-react'
 import Layout from '../../components/Layout'
 import { supabase } from '../../lib/supabase'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import toast from 'react-hot-toast'
 
 export default function Inventario() {
   const [inventario, setInventario] = useState([])
@@ -12,6 +13,7 @@ export default function Inventario() {
   const [searchTerm, setSearchTerm] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
+  const [deleteCandidate, setDeleteCandidate] = useState(null)
   const [formData, setFormData] = useState({
     id_producto: '',
     cantidad: '',
@@ -56,9 +58,69 @@ export default function Inventario() {
       setProductos(productosData || [])
     } catch (error) {
       console.error('Error loading data:', error)
-      alert('Error al cargar los datos')
+      toast.error('Error al cargar los datos')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const addStockDelta = (deltas, idProducto, delta) => {
+    const id = Number(idProducto)
+    deltas.set(id, (deltas.get(id) || 0) + delta)
+  }
+
+  const restoreStockChanges = async (changes) => {
+    for (const change of changes) {
+      const { error } = await supabase
+        .from('producto')
+        .update({ stock: change.stockAnterior })
+        .eq('id_producto', change.id_producto)
+
+      if (error) {
+        console.error('Error al restaurar stock:', error)
+      }
+    }
+  }
+
+  const applyStockDeltas = async (deltas) => {
+    const changes = []
+
+    try {
+      for (const [idProducto, delta] of deltas.entries()) {
+        if (delta === 0) continue
+
+        const { data: productoActual, error: productoError } = await supabase
+          .from('producto')
+          .select('stock')
+          .eq('id_producto', idProducto)
+          .single()
+
+        if (productoError) throw productoError
+
+        const stockAnterior = Number(productoActual.stock || 0)
+        const stockNuevo = stockAnterior + delta
+
+        if (stockNuevo < 0) {
+          throw new Error('El stock no puede quedar negativo')
+        }
+
+        const { error: updateError } = await supabase
+          .from('producto')
+          .update({ stock: stockNuevo })
+          .eq('id_producto', idProducto)
+
+        if (updateError) throw updateError
+
+        changes.push({
+          id_producto: idProducto,
+          stockAnterior,
+        })
+      }
+
+      return changes
+    } catch (error) {
+      await restoreStockChanges(changes)
+      throw error
     }
   }
 
@@ -66,31 +128,54 @@ export default function Inventario() {
     e.preventDefault()
 
     try {
+      const idProducto = Number(formData.id_producto)
+      const cantidad = Number(formData.cantidad)
+
+      if (!Number.isInteger(idProducto) || !Number.isInteger(cantidad) || cantidad <= 0) {
+        throw new Error('Selecciona un producto e ingresa una cantidad válida')
+      }
+
+      const stockDeltas = new Map()
+
       if (editingItem) {
-        // Actualizar
-        const { error } = await supabase
-          .from('inventario')
-          .update({
-            id_producto: parseInt(formData.id_producto),
-            cantidad: parseInt(formData.cantidad),
-            fecha_ingreso: formData.fecha_ingreso,
-          })
-          .eq('id_inventario', editingItem.id_inventario)
-
-        if (error) throw error
-        alert('Registro de inventario actualizado exitosamente')
+        // El inventario se comporta como un movimiento: aplicar únicamente la diferencia.
+        addStockDelta(stockDeltas, editingItem.id_producto, -Number(editingItem.cantidad))
+        addStockDelta(stockDeltas, idProducto, cantidad)
       } else {
-        // Crear
-        const { error } = await supabase
-          .from('inventario')
-          .insert([{
-            id_producto: parseInt(formData.id_producto),
-            cantidad: parseInt(formData.cantidad),
-            fecha_ingreso: formData.fecha_ingreso,
-          }])
+        // Una entrada nueva incrementa el stock del producto.
+        addStockDelta(stockDeltas, idProducto, cantidad)
+      }
 
-        if (error) throw error
-        alert('Registro de inventario creado exitosamente')
+      const stockChanges = await applyStockDeltas(stockDeltas)
+
+      try {
+        if (editingItem) {
+          const { error } = await supabase
+            .from('inventario')
+            .update({
+              id_producto: idProducto,
+              cantidad,
+              fecha_ingreso: formData.fecha_ingreso,
+            })
+            .eq('id_inventario', editingItem.id_inventario)
+
+          if (error) throw error
+          toast.success('Registro de inventario actualizado exitosamente')
+        } else {
+          const { error } = await supabase
+            .from('inventario')
+            .insert([{
+              id_producto: idProducto,
+              cantidad,
+              fecha_ingreso: formData.fecha_ingreso,
+            }])
+
+          if (error) throw error
+          toast.success('Registro de inventario creado exitosamente')
+        }
+      } catch (error) {
+        await restoreStockChanges(stockChanges)
+        throw error
       }
 
       setShowModal(false)
@@ -103,7 +188,7 @@ export default function Inventario() {
       loadData()
     } catch (error) {
       console.error('Error saving:', error)
-      alert('Error al guardar: ' + error.message)
+      toast.error('Error al guardar: ' + error.message)
     }
   }
 
@@ -118,20 +203,30 @@ export default function Inventario() {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Estás seguro de eliminar este registro de inventario?')) return
-
     try {
-      const { error } = await supabase
-        .from('inventario')
-        .delete()
-        .eq('id_inventario', id)
+      const item = inventario.find((registro) => registro.id_inventario === id)
+      if (!item) throw new Error('No se encontró el registro de inventario')
 
-      if (error) throw error
-      alert('Registro eliminado exitosamente')
+      const stockDeltas = new Map()
+      addStockDelta(stockDeltas, item.id_producto, -Number(item.cantidad))
+      const stockChanges = await applyStockDeltas(stockDeltas)
+
+      try {
+        const { error } = await supabase
+          .from('inventario')
+          .delete()
+          .eq('id_inventario', id)
+
+        if (error) throw error
+        toast.success('Registro eliminado exitosamente')
+      } catch (error) {
+        await restoreStockChanges(stockChanges)
+        throw error
+      }
       loadData()
     } catch (error) {
       console.error('Error deleting:', error)
-      alert('Error al eliminar: ' + error.message)
+      toast.error('Error al eliminar: ' + error.message)
     }
   }
 
@@ -272,8 +367,9 @@ export default function Inventario() {
                           <Edit className="w-5 h-5" />
                         </button>
                         <button
-                          onClick={() => handleDelete(item.id_inventario)}
+                          onClick={() => setDeleteCandidate(item)}
                           className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                          title="Eliminar registro"
                         >
                           <Trash2 className="w-5 h-5" />
                         </button>
@@ -357,6 +453,70 @@ export default function Inventario() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deleteCandidate && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div className="flex items-start justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-full bg-red-100 dark:bg-red-900/30">
+                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                    Confirmar eliminación
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    Esta acción no se puede deshacer.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteCandidate(null)}
+                className="p-1 rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+                aria-label="Cerrar confirmación"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <p className="text-gray-700 dark:text-gray-300">
+                ¿Deseas eliminar el registro de entrada de{' '}
+                <span className="font-semibold text-gray-900 dark:text-white">
+                  {deleteCandidate.producto?.nombre || 'este producto'}
+                </span>{' '}
+                con cantidad{' '}
+                <span className="font-semibold text-gray-900 dark:text-white">
+                  {deleteCandidate.cantidad}
+                </span>?
+              </p>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setDeleteCandidate(null)}
+                  className="btn-secondary flex-1"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = deleteCandidate.id_inventario
+                    setDeleteCandidate(null)
+                    handleDelete(id)
+                  }}
+                  className="flex-1 rounded-md bg-red-600 px-4 py-2 font-medium text-white transition-colors hover:bg-red-700"
+                >
+                  Eliminar registro
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
