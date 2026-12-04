@@ -1,0 +1,263 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "name": "setup",
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+                "groups": {},
+                "checks": {
+                    "usuario de prueba responde 200": {
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "usuario de prueba responde 200",
+                        "path": "::setup::usuario de prueba responde 200",
+                        "id": "9990a8a738feff92aa07176fbf892105"
+                    },
+                    "usuario de prueba existe": {
+                        "name": "usuario de prueba existe",
+                        "path": "::setup::usuario de prueba existe",
+                        "id": "8adcccea332e2d1d52acd781d437f86e",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "cliente de prueba responde 200": {
+                        "name": "cliente de prueba responde 200",
+                        "path": "::setup::cliente de prueba responde 200",
+                        "id": "a0527840caa559fc43f33b02b7d520c4",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "cliente de prueba existe": {
+                        "id": "44d50b6c9a5fb81990d55ac1c415b4c6",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "cliente de prueba existe",
+                        "path": "::setup::cliente de prueba existe"
+                    },
+                    "empleado de prueba responde 200": {
+                        "id": "69391243f5fc8dbb94b0465efb9fb8e9",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "empleado de prueba responde 200",
+                        "path": "::setup::empleado de prueba responde 200"
+                    },
+                    "empleado de prueba existe": {
+                        "fails": 0,
+                        "name": "empleado de prueba existe",
+                        "path": "::setup::empleado de prueba existe",
+                        "id": "4ea824523e2ddc5aeba03e1e3a83781d",
+                        "passes": 1
+                    },
+                    "producto de prueba responde 200": {
+                        "name": "producto de prueba responde 200",
+                        "path": "::setup::producto de prueba responde 200",
+                        "id": "b972e8e5a0608bf5c0e65939a0a06b95",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "producto con stock existe": {
+                        "name": "producto con stock existe",
+                        "path": "::setup::producto con stock existe",
+                        "id": "731500fb1e9fcb3bcda33a7f8f119ff0",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                }
+            }
+        },
+        "checks": {
+            "venta creada": {
+                "name": "venta creada",
+                "path": "::venta creada",
+                "id": "ef15157e690738b2abcfeabc89ac0385",
+                "passes": 300,
+                "fails": 0
+            },
+            "venta devuelve identificador": {
+                "name": "venta devuelve identificador",
+                "path": "::venta devuelve identificador",
+                "id": "70069c37025f88a2f98a0218d0082933",
+                "passes": 300,
+                "fails": 0
+            },
+            "detalle creado": {
+                "fails": 0,
+                "name": "detalle creado",
+                "path": "::detalle creado",
+                "id": "744bdc352d6b45bc552dc36203ae266a",
+                "passes": 300
+            },
+            "detalle devuelve identificador": {
+                "name": "detalle devuelve identificador",
+                "path": "::detalle devuelve identificador",
+                "id": "fb808f1878e35bd886f001c123477857",
+                "passes": 300,
+                "fails": 0
+            },
+            "detalle limpiado": {
+                "name": "detalle limpiado",
+                "path": "::detalle limpiado",
+                "id": "68c5f267c53e2e66f6ef6dc5d23b05af",
+                "passes": 300,
+                "fails": 0
+            },
+            "venta limpiada": {
+                "name": "venta limpiada",
+                "path": "::venta limpiada",
+                "id": "af58632576ee853430e74f653c873a91",
+                "passes": 300,
+                "fails": 0
+            }
+        }
+    },
+    "metrics": {
+        "vus": {
+            "value": 10,
+            "min": 0,
+            "max": 10
+        },
+        "iteration_duration": {
+            "max": 2225.6525,
+            "p(90)": 2071.86946,
+            "p(95)": 2091.50415,
+            "avg": 2049.0348249999997,
+            "min": 2018.1978,
+            "med": 2044.7152
+        },
+        "http_req_duration{endpoint:crear-detalle}": {
+            "p(95)": 273.11869,
+            "avg": 261.9057933333333,
+            "min": 249.513,
+            "med": 260.92690000000005,
+            "max": 319.459,
+            "p(90)": 269.61798000000005,
+            "thresholds": {
+                "p(95)<1500": false,
+                "p(99)<3000": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 261.46979418604644,
+            "min": 247.0844,
+            "med": 260.17395,
+            "max": 460.9556,
+            "p(90)": 269.12212999999997,
+            "p(95)": 272.76605
+        },
+        "http_req_tls_handshaking": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.3503762458471761,
+            "min": 0,
+            "med": 0,
+            "max": 68.7506
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "avg": 0.20453953488372092,
+            "min": 0,
+            "med": 0,
+            "max": 23.7529,
+            "p(90)": 0
+        },
+        "http_req_blocked": {
+            "med": 0,
+            "max": 112.8857,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.5736916943521595,
+            "min": 0
+        },
+        "data_received": {
+            "count": 508171,
+            "rate": 8078.334789198997
+        },
+        "http_req_duration{endpoint:crear-venta}": {
+            "p(90)": 269.32113,
+            "p(95)": 272.84121000000005,
+            "avg": 261.89535799999993,
+            "min": 250.0835,
+            "med": 260.34345,
+            "max": 303.2424,
+            "thresholds": {
+                "p(95)<1500": false,
+                "p(99)<3000": false
+            }
+        },
+        "data_sent": {
+            "count": 291517,
+            "rate": 4634.211560169557
+        },
+        "http_req_receiving": {
+            "med": 0,
+            "max": 3.4048,
+            "p(90)": 0.7557600000000007,
+            "p(95)": 0.95971,
+            "avg": 0.14960739202657816,
+            "min": 0
+        },
+        "http_req_duration": {
+            "p(95)": 272.76605,
+            "avg": 261.46979418604644,
+            "min": 247.0844,
+            "med": 260.17395,
+            "max": 460.9556,
+            "p(90)": 269.12212999999997
+        },
+        "iterations": {
+            "count": 300,
+            "rate": 4.769064816291562
+        },
+        "checks": {
+            "passes": 1808,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_waiting": {
+            "max": 460.0734,
+            "p(90)": 268.77535,
+            "p(95)": 272.47278,
+            "avg": 261.1341369601325,
+            "min": 247.0844,
+            "med": 259.87805000000003
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1204,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_sending": {
+            "max": 2.2301,
+            "p(90)": 0.56893,
+            "p(95)": 0.67897,
+            "avg": 0.18604983388704308,
+            "min": 0,
+            "med": 0
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_reqs": {
+            "count": 1204,
+            "rate": 19.139846796050133
+        }
+    },
+    "setup_data": {
+        "precio": 2.46,
+        "idCliente": 1,
+        "idEmpleado": 1,
+        "idProducto": 1
+    }
+}

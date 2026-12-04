@@ -485,10 +485,8 @@ function ConfigProgramaModal({ programa, onClose, onSave }) {
     try {
       const payload = {
         nombre: formData.nombre,
-        puntos_por_boliviano: parseFloat(formData.puntos_por_boliviano),
-        puntos_por_dolar: parseFloat(formData.puntos_por_boliviano), // para retrocompatibilidad
-        minimo_puntos_canje: parseInt(formData.minimo_puntos_canje),
-        puntos_minimos_canje: parseInt(formData.minimo_puntos_canje), // para retrocompatibilidad
+        puntos_por_dolar: parseFloat(formData.puntos_por_boliviano),
+        puntos_minimos_canje: parseInt(formData.minimo_puntos_canje),
         activo: formData.activo
       }
 

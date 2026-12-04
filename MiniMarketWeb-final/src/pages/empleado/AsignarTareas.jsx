@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { formatCurrency } from '../../lib/currencyFormatter'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import toast from 'react-hot-toast'
 
 export default function AsignarTareas() {
   const [repartos, setRepartos] = useState([])
@@ -81,7 +82,7 @@ export default function AsignarTareas() {
       setVentas(ventasData || [])
     } catch (error) {
       console.error('Error loading data:', error)
-      alert('Error al cargar los datos')
+      toast.error('Error al cargar los datos')
     } finally {
       setLoading(false)
     }
@@ -103,7 +104,7 @@ export default function AsignarTareas() {
           .eq('id_reparto', editingItem.id_reparto)
 
         if (error) throw error
-        alert('Tarea actualizada exitosamente')
+        toast.success('Asignación actualizada correctamente')
       } else {
         // Crear
         const { error } = await supabase
@@ -115,7 +116,7 @@ export default function AsignarTareas() {
           }])
 
         if (error) throw error
-        alert('Tarea asignada exitosamente')
+        toast.success('Asignación creada correctamente')
       }
 
       setShowModal(false)
@@ -128,7 +129,7 @@ export default function AsignarTareas() {
       loadData()
     } catch (error) {
       console.error('Error saving:', error)
-      alert('Error al guardar: ' + error.message)
+      toast.error('Error al guardar: ' + error.message)
     }
   }
 
@@ -152,11 +153,11 @@ export default function AsignarTareas() {
         .eq('id_reparto', id)
 
       if (error) throw error
-      alert('Asignación eliminada exitosamente')
+      toast.success('Asignación eliminada correctamente')
       loadData()
     } catch (error) {
       console.error('Error deleting:', error)
-      alert('Error al eliminar: ' + error.message)
+      toast.error('Error al eliminar: ' + error.message)
     }
   }
 

@@ -16,10 +16,12 @@ import EmpleadoAsistencia from './pages/empleado/Asistencia'
 import EmpleadoAsignarTareas from './pages/empleado/AsignarTareas'
 import EmpleadoAsistenciaEmpleados from './pages/empleado/AsistenciaEmpleados'
 import EmpleadoProductos from './pages/empleado/Productos'
+import EmpleadoInventario from './pages/empleado/Inventario'
 import EmpleadoUsuarios from './pages/empleado/Usuarios'
 import EmpleadoHistorialRepartos from './pages/empleado/HistorialRepartos'
 import EmpleadoTurnos from './pages/empleado/Turnos'
 import EmpleadoDevoluciones from './pages/empleado/Devoluciones'
+import EmpleadoNomina from './pages/empleado/Nomina'
 import CajeroDashboard from './pages/cajero/Cajero'
 
 
@@ -115,7 +117,7 @@ function App() {
         } />
         <Route path="/admin/turnos" element={
           <ProtectedRoute requireEmpleado>
-            <Navigate to="/empleado/asistencia-empleados" replace />
+            <AdminTurnos />
           </ProtectedRoute>
         } />
 
@@ -151,9 +153,19 @@ function App() {
             <EmpleadoAsistenciaEmpleados />
           </ProtectedRoute>
         } />
+        <Route path="/empleado/nomina" element={
+          <ProtectedRoute requireEmpleado>
+            <EmpleadoNomina />
+          </ProtectedRoute>
+        } />
         <Route path="/empleado/productos" element={
           <ProtectedRoute requireEmpleado>
             <EmpleadoProductos />
+          </ProtectedRoute>
+        } />
+        <Route path="/empleado/inventario" element={
+          <ProtectedRoute requireEmpleado>
+            <EmpleadoInventario />
           </ProtectedRoute>
         } />
         <Route path="/empleado/usuarios" element={

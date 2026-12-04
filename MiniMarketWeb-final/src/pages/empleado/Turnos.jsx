@@ -3,24 +3,25 @@ import { Calendar, Clock, Users, ArrowRight, AlertCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { turnosService } from '../../lib/turnosService'
 import { useAuthStore } from '../../store/useAuthStore'
+import Layout from '../../components/Layout'
 
 export default function Turnos() {
   const [turnos, setTurnos] = useState([])
   const [solicitudesIntercambio, setSolicitudesIntercambio] = useState([])
   const [loading, setLoading] = useState(true)
   const [vistaMes, setVistaMes] = useState(new Date())
-  const { user } = useAuthStore()
+  const { profile } = useAuthStore()
 
   useEffect(() => {
-    if (user?.profile?.id_empleado) {
+    if (profile?.id_empleado) {
       cargarTurnos()
       cargarSolicitudesIntercambio()
     }
-  }, [user, vistaMes])
+  }, [profile, vistaMes])
 
   const cargarTurnos = async () => {
     try {
-      const idEmpleado = user.profile.id_empleado
+      const idEmpleado = profile.id_empleado
       const primerDia = new Date(vistaMes.getFullYear(), vistaMes.getMonth(), 1)
       const ultimoDia = new Date(vistaMes.getFullYear(), vistaMes.getMonth() + 1, 0)
       
@@ -40,7 +41,7 @@ export default function Turnos() {
 
   const cargarSolicitudesIntercambio = async () => {
     try {
-      const idEmpleado = user.profile.id_empleado
+      const idEmpleado = profile.id_empleado
       const data = await turnosService.obtenerSolicitudesIntercambio(idEmpleado, 'solicitado')
       setSolicitudesIntercambio(data)
     } catch (error) {
@@ -50,7 +51,7 @@ export default function Turnos() {
 
   const handleSolicitarIntercambio = (idTurno) => {
     // Aquí iría la lógica para solicitar intercambio
-    toast.info('Función de intercambio en desarrollo')
+    toast('Función de intercambio en desarrollo', { icon: 'ℹ️' })
   }
 
   const handleAceptarIntercambio = async (idIntercambio) => {
@@ -78,12 +79,12 @@ export default function Turnos() {
 
   const getEstadoColor = (estado) => {
     switch (estado) {
-      case 'programado': return 'bg-blue-100 text-blue-800'
-      case 'confirmado': return 'bg-green-100 text-green-800'
-      case 'cumplido': return 'bg-gray-100 text-gray-800'
-      case 'ausente': return 'bg-red-100 text-red-800'
-      case 'cancelado': return 'bg-gray-100 text-gray-800'
-      default: return 'bg-gray-100 text-gray-800'
+      case 'programado': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
+      case 'confirmado': return 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'
+      case 'cumplido': return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+      case 'ausente': return 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+      case 'cancelado': return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
     }
   }
 
@@ -111,9 +112,11 @@ export default function Turnos() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
+      <Layout type="empleado">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      </Layout>
     )
   }
 
@@ -121,25 +124,26 @@ export default function Turnos() {
   const diasMes = Object.keys(turnosPorDia).sort()
 
   return (
-    <div className="p-6">
+    <Layout type="empleado">
+      <div className="p-6 text-gray-900 dark:text-gray-100">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Mis Turnos</h1>
-          <p className="text-gray-600 mt-1">Gestiona tu horario y solicita intercambios</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Mis Turnos</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Gestiona tu horario y solicita intercambios</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setVistaMes(new Date(vistaMes.getFullYear(), vistaMes.getMonth() - 1))}
-            className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             <ArrowRight className="w-5 h-5 rotate-180" />
           </button>
-          <span className="px-4 py-2 bg-gray-100 rounded-lg font-medium">
+          <span className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg font-medium">
             {vistaMes.toLocaleDateString('es', { month: 'long', year: 'numeric' })}
           </span>
           <button
             onClick={() => setVistaMes(new Date(vistaMes.getFullYear(), vistaMes.getMonth() + 1))}
-            className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             <ArrowRight className="w-5 h-5" />
           </button>
@@ -148,24 +152,24 @@ export default function Turnos() {
 
       {/* Solicitudes de intercambio pendientes */}
       {solicitudesIntercambio.length > 0 && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-          <h3 className="text-lg font-medium text-yellow-900 mb-3">Solicitudes de Intercambio</h3>
+        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 mb-6">
+          <h3 className="text-lg font-medium text-yellow-900 dark:text-yellow-200 mb-3">Solicitudes de Intercambio</h3>
           <div className="space-y-3">
             {solicitudesIntercambio.map((solicitud) => (
-              <div key={solicitud.id_intercambio} className="bg-white rounded-lg p-3">
+              <div key={solicitud.id_intercambio} className="bg-white dark:bg-gray-800 rounded-lg p-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-medium text-gray-900">
+                    <p className="font-medium text-gray-900 dark:text-white">
                       Intercambio para {new Date(solicitud.fecha_intercambio).toLocaleDateString()}
                     </p>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
                       Solicitado por: {solicitud.empleado_solicita.nombre}
                     </p>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
                       Turno: {solicitud.turno_original.tipo_turno.nombre} ({solicitud.turno_original.tipo_turno.hora_inicio} - {solicitud.turno_original.tipo_turno.hora_fin})
                     </p>
                     {solicitud.motivo && (
-                      <p className="text-sm text-gray-600 mt-1">Motivo: {solicitud.motivo}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Motivo: {solicitud.motivo}</p>
                     )}
                   </div>
                   <div className="flex gap-2">
@@ -193,10 +197,10 @@ export default function Turnos() {
       <div className="space-y-4">
         {diasMes.length > 0 ? (
           diasMes.map((dia) => (
-            <div key={dia} className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <div key={dia} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Calendar className="w-5 h-5 text-gray-600" />
-                <h3 className="font-medium text-gray-900">
+                <Calendar className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+                <h3 className="font-medium text-gray-900 dark:text-white">
                   {new Date(dia).toLocaleDateString('es', { 
                     weekday: 'long', 
                     year: 'numeric', 
@@ -208,19 +212,19 @@ export default function Turnos() {
               
               <div className="space-y-2">
                 {turnosPorDia[dia].map((turno) => (
-                  <div key={turno.id_turno} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div key={turno.id_turno} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                     <div className="flex items-center gap-3">
                       <div 
                         className="w-2 h-2 rounded-full"
                         style={{ backgroundColor: turno.tipo_turno.color }}
                       ></div>
                       <div>
-                        <p className="font-medium text-gray-900">{turno.tipo_turno.nombre}</p>
-                        <p className="text-sm text-gray-600">
+                        <p className="font-medium text-gray-900 dark:text-white">{turno.tipo_turno.nombre}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">
                           {turno.tipo_turno.hora_inicio} - {turno.tipo_turno.hora_fin}
                         </p>
                         {turno.notas && (
-                          <p className="text-sm text-gray-500 mt-1">Notas: {turno.notas}</p>
+                          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Notas: {turno.notas}</p>
                         )}
                       </div>
                     </div>
@@ -247,41 +251,42 @@ export default function Turnos() {
           ))
         ) : (
           <div className="text-center py-12">
-            <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No hay turnos programados</h3>
-            <p className="text-gray-600">No tienes turnos asignados para este período</p>
+            <Calendar className="w-12 h-12 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No hay turnos programados</h3>
+            <p className="text-gray-600 dark:text-gray-400">No tienes turnos asignados para este período</p>
           </div>
         )}
       </div>
 
       {/* Resumen del mes */}
-      <div className="mt-6 bg-gray-50 rounded-lg p-4">
-        <h3 className="font-medium text-gray-900 mb-3">Resumen del Mes</h3>
+      <div className="mt-6 bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+        <h3 className="font-medium text-gray-900 dark:text-white mb-3">Resumen del Mes</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           <div>
-            <span className="text-gray-600">Total turnos:</span>
-            <span className="ml-2 font-medium text-gray-900">{turnos.length}</span>
+            <span className="text-gray-600 dark:text-gray-400">Total turnos:</span>
+            <span className="ml-2 font-medium text-gray-900 dark:text-white">{turnos.length}</span>
           </div>
           <div>
-            <span className="text-gray-600">Programados:</span>
+            <span className="text-gray-600 dark:text-gray-400">Programados:</span>
             <span className="ml-2 font-medium text-blue-600">
               {turnos.filter(t => t.estado === 'programado').length}
             </span>
           </div>
           <div>
-            <span className="text-gray-600">Cumplidos:</span>
+            <span className="text-gray-600 dark:text-gray-400">Cumplidos:</span>
             <span className="ml-2 font-medium text-green-600">
               {turnos.filter(t => t.estado === 'cumplido').length}
             </span>
           </div>
           <div>
-            <span className="text-gray-600">Ausencias:</span>
+            <span className="text-gray-600 dark:text-gray-400">Ausencias:</span>
             <span className="ml-2 font-medium text-red-600">
               {turnos.filter(t => t.estado === 'ausente').length}
             </span>
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </Layout>
   )
 }

@@ -53,7 +53,7 @@ class DevolucionesService {
       `)
       .eq('id_cliente', idCliente)
       .gte('fecha', fechaLimite.toISOString())
-      .eq('estado', 'completada')
+      .in('estado', ['completada', 'entregado'])
       .order('fecha', { ascending: false })
 
     if (error) throw error
@@ -68,7 +68,7 @@ class DevolucionesService {
         
         return {
           ...detalle,
-          cantidad_devuelta,
+          cantidad_devuelta: cantidadDevuelta,
           cantidad_disponible: Math.max(0, cantidadDisponible),
           puede_devolver: cantidadDisponible > 0
         }
@@ -147,7 +147,7 @@ class DevolucionesService {
         motivo,
         estado: 'pendiente',
         tipo_reembolso: politicaAplicable.credito_tienda ? 'credito_tienda' : 'efectivo',
-        monto_reembolso
+        monto_reembolso: montoReembolso
       }])
       .select(`
         *,
@@ -199,31 +199,39 @@ class DevolucionesService {
       throw new Error('Esta devolución ya ha sido procesada')
     }
 
+    const cantidadDevuelta = Number(devolucion.cantidad_devuelta) || 0
+    const stockActual = Number(devolucion.detalle_venta.producto.stock) || 0
+
     // Actualizar stock del producto
-    await supabase
+    const { error: stockError } = await supabase
       .from('producto')
-      .update({ stock: supabase.raw('stock + ' + devolucion.cantidad_devuelta) })
+      .update({ stock: stockActual + cantidadDevuelta })
       .eq('id_producto', devolucion.detalle_venta.producto.id_producto)
 
+    if (stockError) throw stockError
+
     // Registrar en inventario (entrada por devolución)
-    await supabase
+    const { error: inventarioError } = await supabase
       .from('inventario')
       .insert([{
         id_producto: devolucion.detalle_venta.producto.id_producto,
-        cantidad: devolucion.cantidad_devuelta,
-        fecha_ingreso: new Date().toISOString().split('T')[0],
-        tipo_movimiento: 'devolucion',
-        referencia: `Devolución #${idDevolucionDetalle}`
+        cantidad: cantidadDevuelta,
+        fecha_ingreso: new Date().toISOString().split('T')[0]
       }])
+
+    if (inventarioError) throw inventarioError
 
     // Si es crédito a tienda, actualizar crédito del cliente
     if (devolucion.tipo_reembolso === 'credito_tienda') {
-      await supabase
+      const creditoActual = Number(devolucion.detalle_venta.venta.cliente.credito) || 0
+      const { error: creditoError } = await supabase
         .from('cliente')
         .update({ 
-          credito: supabase.raw('credito + ' + devolucion.monto_reembolso)
+          credito: creditoActual + (Number(devolucion.monto_reembolso) || 0)
         })
         .eq('id_cliente', devolucion.detalle_venta.venta.cliente.id_cliente)
+
+      if (creditoError) throw creditoError
     }
 
     // Actualizar estado de la devolución
@@ -232,8 +240,7 @@ class DevolucionesService {
       .update({
         estado: 'aprobada',
         id_empleado_autoriza: idEmpleadoAutoriza,
-        fecha_autorizacion: new Date().toISOString(),
-        notas
+        fecha_autorizacion: new Date().toISOString()
       })
       .eq('id_devolucion_detalle', idDevolucionDetalle)
       .select()
@@ -271,7 +278,7 @@ class DevolucionesService {
         detalle_venta:detalle_venta (
           cantidad,
           precio_unitario,
-          producto:producto(id_producto, nombre, imagen_url),
+          producto:producto(id_producto, nombre, imagen_url, stock),
           venta:venta (
             id_venta,
             fecha,
