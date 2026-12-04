@@ -1,0 +1,13 @@
+services:
+  minimarket-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+    image: minimarket-web:local
+    container_name: minimarket-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
