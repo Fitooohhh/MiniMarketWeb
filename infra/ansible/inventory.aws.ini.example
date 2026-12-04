@@ -1,0 +1,2 @@
+[minimarket_aws]
+minimarket ansible_host=18.226.109.193 ansible_user=ubuntu ansible_ssh_private_key_file=D:/Universidad/codigosgit/minimarket-key.pem
