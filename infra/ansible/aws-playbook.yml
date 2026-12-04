@@ -1,0 +1,93 @@
+---
+- name: Configurar y desplegar MiniMarket en AWS
+  hosts: minimarket_aws
+  become: true
+  vars:
+    docker_image: "fitooohhh/minimarket-web:latest"
+    container_name: "minimarket-web"
+
+  tasks:
+    - name: Actualizar cache de paquetes
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Instalar paquetes base
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - git
+          - ufw
+        state: present
+
+    - name: Instalar Docker y complementos
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-plugin
+        state: present
+
+    - name: Iniciar y habilitar Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Agregar ubuntu al grupo docker
+      ansible.builtin.user:
+        name: ubuntu
+        groups: docker
+        append: true
+
+    - name: Permitir SSH en UFW
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+
+    - name: Permitir HTTP en UFW
+      community.general.ufw:
+        rule: allow
+        port: "80"
+        proto: tcp
+
+    - name: Permitir HTTPS en UFW
+      community.general.ufw:
+        rule: allow
+        port: "443"
+        proto: tcp
+
+    - name: Activar UFW
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: Descargar imagen del MiniMarket
+      community.docker.docker_image:
+        name: "{{ docker_image }}"
+        source: pull
+
+    - name: Detener contenedor anterior si existe
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        state: absent
+
+    - name: Ejecutar contenedor del MiniMarket
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ docker_image }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "80:80"
+
+    - name: Verificar contenedor activo
+      community.docker.docker_container_info:
+        name: "{{ container_name }}"
+      register: container_info
+
+    - name: Mostrar resultado del despliegue
+      ansible.builtin.debug:
+        msg: "MiniMarket activo: {{ container_info.container.State.Status | default('no disponible') }}"
