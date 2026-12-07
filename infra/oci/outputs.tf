@@ -20,5 +20,5 @@ output "ubuntu_image_ocid" {
 
 output "shape" {
   description = "Shape y recursos solicitados."
-  value       = "VM.Standard.A1.Flex - 1 OCPU - 2 GB RAM"
+  value       = "${var.instance_shape} - 1 OCPU - 2 GB RAM"
 }

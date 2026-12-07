@@ -11,6 +11,8 @@ Esta configuración crea una VM pública de Oracle Cloud Infrastructure con:
 
 El shape A1 es ARM64. La imagen del proyecto se publica como imagen multiplataforma para que también pueda ejecutarse en la VM ARM de Oracle.
 
+El shape se puede cambiar mediante `instance_shape` sin modificar el resto de la infraestructura. Para una instancia x86 de pago con los mismos recursos se puede usar `VM.Standard.E4.Flex`; la imagen publicada también contiene la variante `linux/amd64`.
+
 ## Requisitos
 
 1. Una cuenta de Oracle Cloud con una clave API configurada.

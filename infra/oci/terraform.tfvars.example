@@ -18,6 +18,7 @@ image_ocid = ""
 availability_domain = ""
 
 instance_display_name = "minimarket-web"
+instance_shape        = "VM.Standard.A1.Flex"
 docker_image          = "fitooohhh/minimarket-web:latest"
 groq_api_key          = "REEMPLAZAR_CON_TU_CLAVE_DE_GROQ"
 groq_model            = "openai/gpt-oss-120b"

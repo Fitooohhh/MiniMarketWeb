@@ -54,6 +54,12 @@ variable "instance_display_name" {
   default     = "minimarket-web"
 }
 
+variable "instance_shape" {
+  description = "Shape de OCI. A1 es ARM y suele ser Always Free; E4 es x86 y puede ser de pago."
+  type        = string
+  default     = "VM.Standard.A1.Flex"
+}
+
 variable "docker_image" {
   description = "Imagen pública de Docker Hub que ejecutará la VM."
   type        = string
