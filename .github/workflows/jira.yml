@@ -1,6 +1,4 @@
-# P2M-56 prueba de integración automática
 name: Jira Integration
-
 
 on:
   push:
@@ -10,21 +8,17 @@ on:
   pull_request:
     types: [opened, closed, synchronize]
 
-
 jobs:
   jira:
     runs-on: ubuntu-latest
-
-
     steps:
       - name: Buscar clave Jira
         id: jira
         shell: bash
         run: |
           TEXT="${{ github.event.head_commit.message }} ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}"
-          KEY=$(echo "$TEXT" | grep -oE 'P2M-[0-9]+' | head -n 1 || true)
+          KEY=$(printf '%s' "$TEXT" | grep -oE 'P2M-[0-9]+' | head -n 1 || true)
           echo "key=$KEY" >> "$GITHUB_OUTPUT"
-
 
       - name: Comentar en Jira
         if: steps.jira.outputs.key != ''
@@ -36,7 +30,25 @@ jobs:
           ISSUE_KEY: ${{ steps.jira.outputs.key }}
           GH_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
         run: |
-          BODY=$(jq -n --arg mensaje "Commit de GitHub: $GH_URL" '{body: $mensaje}')
+          if [[ -z "$JIRA_BASE_URL" || -z "$JIRA_EMAIL" || -z "$JIRA_API_TOKEN" ]]; then
+            echo "Falta configurar uno o más secretos de Jira en GitHub."
+            exit 1
+          fi
 
+          BODY=$(printf '{"body":"Commit de GitHub: %s"}' "$GH_URL")
+          ENDPOINT="${JIRA_BASE_URL%/}/rest/api/2/issue/$ISSUE_KEY/comment"
+          RESPONSE=$(curl --silent --show-error --write-out '\n%{http_code}' \
+            --user "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            --header "Accept: application/json" \
+            --header "Content-Type: application/json" \
+            --request POST \
+            --data "$BODY" \
+            "$ENDPOINT")
 
-          curl --fail-with-body \
+          STATUS=$(printf '%s\n' "$RESPONSE" | tail -n 1)
+          printf '%s\n' "$RESPONSE"
+          if [[ "$STATUS" != 2* ]]; then
+            echo "Jira devolvió HTTP $STATUS"
+            exit 1
+          fi
+          echo "Comentario publicado en $ISSUE_KEY"
