@@ -1,0 +1,26 @@
+# Copia este archivo como terraform.tfvars y completa los valores de tu cuenta.
+# terraform.tfvars está ignorado por Git para no publicar credenciales.
+
+tenancy_ocid     = "ocid1.tenancy.oc1..REEMPLAZAR"
+user_ocid        = "ocid1.user.oc1..REEMPLAZAR"
+fingerprint      = "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
+private_key_path = "C:/Users/TU_USUARIO/.oci/oci_api_key.pem"
+region           = "sa-santiago-1"
+
+# Puede ser la tenancy o un compartimento autorizado dentro de ella.
+compartment_ocid = "ocid1.compartment.oc1..REEMPLAZAR"
+
+# Usa una clave pública propia para entrar por SSH a la VM.
+ssh_public_key = "ssh-rsa AAAA..."
+
+# Se autodetecta la imagen Canonical Ubuntu 24.04 aarch64 compatible con A1.
+image_ocid = ""
+availability_domain = ""
+
+instance_display_name = "minimarket-web"
+docker_image          = "fitooohhh/minimarket-web:latest"
+groq_api_key          = "REEMPLAZAR_CON_TU_CLAVE_DE_GROQ"
+groq_model            = "openai/gpt-oss-120b"
+
+# Para producción, reemplaza 0.0.0.0/0 por tu IP pública/32.
+admin_cidr = "0.0.0.0/0"

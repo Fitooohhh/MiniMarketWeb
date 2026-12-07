@@ -45,3 +45,10 @@ infra/ansible/inventory.aws.ini
 infra/terraform/.terraform/
 infra/terraform/*.tfstate
 infra/terraform/*.tfstate.backup
+
+# Oracle Cloud Infrastructure: caché, estado y variables locales
+infra/oci/.terraform/
+infra/oci/*.tfstate
+infra/oci/*.tfstate.*
+infra/oci/*.tfvars
+!infra/oci/terraform.tfvars.example
