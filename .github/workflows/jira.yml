@@ -31,14 +31,12 @@ jobs:
           ISSUE_KEY: ${{ steps.jira.outputs.key }}
           GH_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
         run: |
-          BODY=$(jq -n \
-            --arg url "$GH_URL" \
-            --arg sha "${{ github.sha }}" \
-            '{body: {type:"doc",version:1,content:[{type:"paragraph",content:[{text:("GitHub: "+$url+" | Commit: "+$sha)}]}]}}')
+          BODY=$(jq -n --arg mensaje "Commit de GitHub: $GH_URL" '{body: $mensaje}')
 
           curl --fail-with-body \
             -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            -H "Accept: application/json" \
             -H "Content-Type: application/json" \
             -X POST \
             --data "$BODY" \
-            "$JIRA_BASE_URL/rest/api/3/issue/$ISSUE_KEY/comment"
+            "$JIRA_BASE_URL/rest/api/2/issue/$ISSUE_KEY/comment"
