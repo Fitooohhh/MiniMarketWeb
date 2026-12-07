@@ -1,0 +1,44 @@
+name: Jira Integration
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    types: [opened, closed, synchronize]
+
+jobs:
+  jira:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Buscar clave Jira
+        id: jira
+        shell: bash
+        run: |
+          TEXT="${{ github.event.head_commit.message }} ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}"
+          KEY=$(echo "$TEXT" | grep -oE 'P2M-[0-9]+' | head -n 1 || true)
+          echo "key=$KEY" >> "$GITHUB_OUTPUT"
+
+      - name: Comentar en Jira
+        if: steps.jira.outputs.key != ''
+        shell: bash
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          ISSUE_KEY: ${{ steps.jira.outputs.key }}
+          GH_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: |
+          BODY=$(jq -n \
+            --arg url "$GH_URL" \
+            --arg sha "${{ github.sha }}" \
+            '{body: {type:"doc",version:1,content:[{type:"paragraph",content:[{text:("GitHub: "+$url+" | Commit: "+$sha)}]}]}}')
+
+          curl --fail-with-body \
+            -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            -X POST \
+            --data "$BODY" \
+            "$JIRA_BASE_URL/rest/api/3/issue/$ISSUE_KEY/comment"
