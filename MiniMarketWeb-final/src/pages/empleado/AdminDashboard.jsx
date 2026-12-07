@@ -3,7 +3,7 @@ import {
   Home, Package, CheckSquare, Clock, Users, UserCheck, 
   Tag, Star, RotateCcw, Calendar, DollarSign, Bell, 
   LogOut, Moon, Sun, X, Menu, Warehouse, Truck, ShoppingCart,
-  FileSpreadsheet, Shield
+  FileSpreadsheet, Shield, Bot
 } from 'lucide-react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -20,6 +20,7 @@ import LealtadTab from './tabs/LealtadTab'
 import TurnosTab from './tabs/TurnosTab'
 import ReportesTab from './tabs/ReportesTab'
 import GeofencingTab from './tabs/GeofencingTab'
+import SmartAssistant from '../../components/SmartAssistant'
 
 export default function AdminDashboard() {
   const { profile, signOut } = useAuthStore()
@@ -75,6 +76,7 @@ export default function AdminDashboard() {
     { id: 'lealtad', label: 'Programa Lealtad', icon: Star },
     { id: 'turnos', label: 'Gestión Turnos', icon: Calendar },
     { id: 'reportes', label: 'Reportes', icon: FileSpreadsheet },
+    { id: 'asistente', label: 'Asistente IA', icon: Bot },
     { id: 'geofencing', label: 'Geo-fencing', icon: Shield },
   ]
 
@@ -188,6 +190,7 @@ export default function AdminDashboard() {
           {activeTab === 'lealtad' && <LealtadTab profile={profile} />}
           {activeTab === 'turnos' && <TurnosTab profile={profile} />}
           {activeTab === 'reportes' && <ReportesTab profile={profile} />}
+          {activeTab === 'asistente' && <SmartAssistant mode="admin" profile={profile} />}
           {activeTab === 'geofencing' && <GeofencingTab />}
         </div>
       </div>

@@ -36,3 +36,12 @@ logs/
 
 # Coverage
 coverage/
+
+# Generated AWS CDK output and local deployment inventory
+infra/cdk.out/
+infra/ansible/inventory.aws.ini
+
+# Terraform local cache and state files
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.backup

@@ -125,7 +125,7 @@ function App() {
         {/* Rutas de empleados */}
         <Route path="/empleado" element={
           <ProtectedRoute requireEmpleado>
-            {user?.profile?.rol === 'admin' ? <AdminDashboard /> : <EmpleadoDashboard />}
+            {profile?.rol === 'admin' ? <AdminDashboard /> : <EmpleadoDashboard />}
           </ProtectedRoute>
         } />
         <Route path="/empleado/pedidos" element={

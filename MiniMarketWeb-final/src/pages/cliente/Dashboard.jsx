@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { ShoppingBag, Package, TrendingUp, Tag, Star, RotateCcw, Search, Filter } from 'lucide-react'
+import { ShoppingBag, Package, TrendingUp, Tag, Star, RotateCcw, Search, Filter, Bot } from 'lucide-react'
 import Layout from '../../components/Layout'
 import { supabase } from '../../lib/supabase'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import SmartAssistant from '../../components/SmartAssistant'
 
 export default function ClienteDashboard() {
   const { profile } = useAuthStore()
@@ -212,6 +213,7 @@ export default function ClienteDashboard() {
 
   const tabs = [
     { id: 'inicio', label: 'Inicio', icon: ShoppingBag },
+    { id: 'asistente', label: 'Asistente', icon: Bot },
     { id: 'lealtad', label: 'Mi Lealtad', icon: Star },
   ]
 
@@ -560,6 +562,8 @@ export default function ClienteDashboard() {
                 </div>
               )
             })()}
+
+            {activeTab === 'asistente' && <SmartAssistant mode="cliente" profile={profile} />}
           </div>
         </div>
       </div>
