@@ -1,12 +1,20 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { loadEnv } from 'vite'
+import { assistantApiPlugin } from './server/viteAssistantApi.js'
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [react(), basicSsl()],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+
+  return {
+    plugins: [react(), basicSsl(), assistantApiPlugin(env)],
   server: {
-    port: 3000,
+    // El entorno de pruebas usa un puerto fijo diferente para evitar confundir
+    // sus datos con los del entorno real (.env.local).
+    port: mode === 'test' ? 3010 : 3000,
+    strictPort: true,
     open: '/login'
   },
   test: {
@@ -19,5 +27,6 @@ export default defineConfig({
       include: ['src/**/*.{js,jsx}'],
       exclude: ['src/main.jsx', 'src/index.css']
     }
+  },
   }
 })

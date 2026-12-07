@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Search, ShoppingCart, Tag, Filter, Package } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Camera, ScanSearch, Search, ShoppingCart, Tag, Package, Loader2, X } from 'lucide-react'
 import Layout from '../../components/Layout'
 import { supabase } from '../../lib/supabase'
 import { useCartStore } from '../../store/useCartStore'
 import { formatCurrency } from '../../lib/currencyFormatter'
 import toast from 'react-hot-toast'
+import { searchProductsByImage } from '../../lib/imageSearchService'
 
 export default function ClienteCatalogo() {
   const { addItem } = useCartStore()
@@ -14,11 +15,142 @@ export default function ClienteCatalogo() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategoria, setSelectedCategoria] = useState('todas')
   const [showPromociones, setShowPromociones] = useState(false)
+  const [imageSearch, setImageSearch] = useState({ loading: false, preview: '', searchText: '', matches: [] })
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraDevices, setCameraDevices] = useState([])
+  const [selectedCameraId, setSelectedCameraId] = useState('')
+  const imageInputRef = useRef(null)
+  const cameraVideoRef = useRef(null)
+  const cameraStreamRef = useRef(null)
 
   useEffect(() => {
     loadCategorias()
     loadProductos()
   }, [selectedCategoria, showPromociones])
+
+  const stopCamera = () => {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop())
+    cameraStreamRef.current = null
+    if (cameraVideoRef.current) cameraVideoRef.current.srcObject = null
+  }
+
+  const closeCamera = () => {
+    setCameraOpen(false)
+    setCameraDevices([])
+    setSelectedCameraId('')
+  }
+
+  useEffect(() => {
+    if (!cameraOpen) {
+      stopCamera()
+      setCameraDevices([])
+      setSelectedCameraId('')
+      return undefined
+    }
+
+    let cancelled = false
+    const loadCameraDevices = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Tu navegador no permite acceder a la cámara')
+        }
+
+        // Primero solicitamos permiso para que el navegador revele los nombres
+        // reales de las cámaras conectadas.
+        const permissionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+        permissionStream.getTracks().forEach((track) => track.stop())
+
+        const devices = (await navigator.mediaDevices.enumerateDevices())
+          .filter((device) => device.kind === 'videoinput')
+          .map((device, index) => ({
+            ...device,
+            label: device.label || `Cámara ${index + 1}`,
+          }))
+
+        if (cancelled) {
+          return
+        }
+
+        setCameraDevices(devices)
+        setSelectedCameraId((currentId) => (
+          currentId && devices.some((device) => device.deviceId === currentId)
+            ? currentId
+            : devices[0]?.deviceId || ''
+        ))
+        if (devices.length === 0) {
+          throw new Error('No se encontraron cámaras disponibles')
+        }
+      } catch (error) {
+        console.error('No se pudieron cargar las cámaras:', error)
+        closeCamera()
+        toast.error(error.message || 'No se pudo acceder a la cámara')
+      }
+    }
+
+    loadCameraDevices()
+    return () => {
+      cancelled = true
+    }
+  }, [cameraOpen])
+
+  useEffect(() => {
+    if (!cameraOpen || !selectedCameraId) return undefined
+
+    let cancelled = false
+    const startSelectedCamera = async () => {
+      try {
+        stopCamera()
+        const selectedConstraints = {
+          video: {
+            // `ideal` funciona mejor con webcams virtuales como Iriun y sigue
+            // priorizando la cámara elegida en el selector.
+            deviceId: { ideal: selectedCameraId },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        }
+
+        let stream
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(selectedConstraints)
+        } catch (firstError) {
+          // Algunos navegadores exigen el deviceId como string y no como
+          // restricción ideal; se intenta nuevamente con ese formato.
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: selectedCameraId, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false,
+          }).catch(() => {
+            throw firstError
+          })
+        }
+
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop())
+          return
+        }
+        cameraStreamRef.current = stream
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = stream
+          await cameraVideoRef.current.play()
+        }
+      } catch (error) {
+        console.error('No se pudo iniciar la cámara seleccionada:', error)
+        const detail = error?.name === 'NotReadableError'
+          ? 'La cámara está siendo usada por otra aplicación.'
+          : error?.name === 'NotAllowedError'
+            ? 'El navegador bloqueó el permiso de cámara.'
+            : error?.message || 'Revisa que la cámara esté conectada.'
+        toast.error(`No se pudo iniciar la cámara seleccionada. ${detail}`)
+      }
+    }
+
+    startSelectedCamera()
+    return () => {
+      cancelled = true
+      stopCamera()
+    }
+  }, [cameraOpen, selectedCameraId])
 
   const loadCategorias = async () => {
     try {
@@ -140,7 +272,62 @@ export default function ClienteCatalogo() {
   )
 
   const handleAddToCart = (producto) => {
-    addItem(producto, 1)
+    addItem({ ...producto, id: producto.id || producto.id_producto }, 1)
+  }
+
+  const processImage = async (preview) => {
+    setImageSearch({ loading: true, preview, searchText: '', matches: [] })
+    try {
+      const result = await searchProductsByImage(preview)
+      setImageSearch({
+        loading: false,
+        preview,
+        searchText: result.search_text || 'Producto identificado',
+        matches: result.matches || [],
+      })
+    } catch (error) {
+      console.error('Error en búsqueda por imagen:', error)
+      setImageSearch({ loading: false, preview, searchText: '', matches: [] })
+      toast.error(error.message || 'No se pudo analizar la imagen')
+    }
+  }
+
+  const handleImageFile = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Selecciona una imagen JPG, PNG o WEBP')
+      return
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      toast.error('La imagen no debe superar los 6 MB')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => processImage(String(reader.result || ''))
+    reader.readAsDataURL(file)
+  }
+
+  const captureCameraImage = () => {
+    const video = cameraVideoRef.current
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      toast.error('Espera a que la cámara termine de cargar')
+      return
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+    const image = canvas.toDataURL('image/jpeg', 0.88)
+    closeCamera()
+    processImage(image)
+  }
+
+  const clearImageSearch = () => {
+    setImageSearch({ loading: false, preview: '', searchText: '', matches: [] })
   }
 
   return (
@@ -190,6 +377,47 @@ export default function ClienteCatalogo() {
             </div>
           </div>
 
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              onChange={handleImageFile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={imageSearch.loading}
+              className="btn btn-secondary flex items-center gap-2"
+            >
+              {imageSearch.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanSearch className="w-4 h-4" />}
+              {imageSearch.loading ? 'Analizando imagen...' : 'Buscar por imagen'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCameraOpen(true)}
+              disabled={imageSearch.loading}
+              className="btn btn-primary flex items-center gap-2"
+            >
+              <Camera className="w-4 h-4" />
+              Escanear / tomar foto
+            </button>
+            {imageSearch.preview && (
+              <button
+                type="button"
+                onClick={clearImageSearch}
+                className="text-sm text-gray-500 hover:text-red-500 flex items-center gap-1"
+              >
+                <X className="w-4 h-4" /> Limpiar búsqueda visual
+              </button>
+            )}
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              Sube una imagen o usa la cámara para encontrar coincidencias del catálogo.
+            </span>
+          </div>
+
           {/* Toggle promociones */}
           <div className="mt-4 flex items-center">
             <input
@@ -205,6 +433,61 @@ export default function ClienteCatalogo() {
             </label>
           </div>
         </div>
+
+        {imageSearch.preview && (
+          <section className="card border-blue-200 dark:border-blue-800">
+            <div className="flex flex-col md:flex-row gap-5">
+              <img
+                src={imageSearch.preview}
+                alt="Imagen usada para la búsqueda visual"
+                className="w-full md:w-40 h-40 object-cover rounded-lg border border-gray-200 dark:border-gray-700"
+              />
+              <div className="flex-1">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Resultados de búsqueda por imagen</h2>
+                {imageSearch.loading ? (
+                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Identificando el producto y comparando el catálogo...
+                  </p>
+                ) : (
+                  <>
+                    <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                      Producto identificado: <strong className="text-gray-900 dark:text-white">{imageSearch.searchText || 'sin coincidencia'}</strong>
+                    </p>
+                    {imageSearch.matches.length === 0 ? (
+                      <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">No encontramos coincidencias exactas. Prueba con una foto más clara o busca por nombre.</p>
+                    ) : (
+                      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {imageSearch.matches.map((producto) => (
+                          <div key={producto.id_producto} className="rounded-xl border border-gray-200 dark:border-gray-700 p-3 flex gap-3">
+                            {producto.imagen_url ? (
+                              <img src={producto.imagen_url} alt={producto.nombre} className="w-20 h-20 object-cover rounded-lg" />
+                            ) : (
+                              <div className="w-20 h-20 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center"><Package className="w-8 h-8 text-gray-400" /></div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <h3 className="font-semibold text-sm text-gray-900 dark:text-white line-clamp-2">{producto.nombre}</h3>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">{producto.categoria || 'Sin categoría'}</p>
+                              <p className="font-bold text-primary-600 mt-1">{formatCurrency(producto.precio)}</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">Stock: {producto.stock ?? 0}</p>
+                              <button
+                                type="button"
+                                onClick={() => handleAddToCart(producto)}
+                                disabled={Number(producto.stock) <= 0}
+                                className="mt-2 text-xs btn btn-primary py-1 px-2"
+                              >
+                                Agregar
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Grid de productos */}
         {loading ? (
@@ -317,6 +600,54 @@ export default function ClienteCatalogo() {
           </div>
         )}
       </div>
+
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-gray-900 p-4 shadow-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Buscar con cámara</h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Enfoca un solo producto y toma la foto.</p>
+              </div>
+              <button type="button" onClick={closeCamera} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Cerrar cámara">
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+            <div className="mb-3">
+              <label htmlFor="camera-device" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Cámara que deseas usar
+              </label>
+              <select
+                id="camera-device"
+                value={selectedCameraId}
+                onChange={(event) => setSelectedCameraId(event.target.value)}
+                disabled={cameraDevices.length === 0}
+                className="input"
+              >
+                {cameraDevices.length === 0 ? (
+                  <option value="">Buscando cámaras...</option>
+                ) : (
+                  cameraDevices.map((device, index) => (
+                    <option key={device.deviceId || `camera-${index}`} value={device.deviceId}>
+                      {device.label || `Cámara ${index + 1}`}
+                    </option>
+                  ))
+                )}
+              </select>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Si conectas otra webcam, cierra y vuelve a abrir esta ventana para actualizar la lista.
+              </p>
+            </div>
+            <video ref={cameraVideoRef} autoPlay muted playsInline className="w-full aspect-video rounded-xl bg-black object-cover" />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={closeCamera} className="btn btn-secondary">Cancelar</button>
+              <button type="button" onClick={captureCameraImage} className="btn btn-primary flex items-center gap-2">
+                <Camera className="w-4 h-4" /> Tomar foto y buscar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   )
 }

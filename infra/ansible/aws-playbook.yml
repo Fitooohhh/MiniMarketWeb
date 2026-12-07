@@ -5,6 +5,8 @@
   vars:
     docker_image: "fitooohhh/minimarket-web:latest"
     container_name: "minimarket-web"
+    groq_api_key: "{{ lookup('env', 'GROQ_API_KEY') }}"
+    groq_model: "openai/gpt-oss-120b"
 
   tasks:
     - name: Actualizar cache de paquetes
@@ -80,6 +82,9 @@
         restart_policy: unless-stopped
         published_ports:
           - "80:80"
+        env:
+          GROQ_API_KEY: "{{ groq_api_key }}"
+          GROQ_MODEL: "{{ groq_model }}"
 
     - name: Verificar contenedor activo
       community.docker.docker_container_info:
